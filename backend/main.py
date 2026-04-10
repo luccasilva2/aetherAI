@@ -4,6 +4,8 @@ from fastapi.middleware.cors import CORSMiddleware
 from pydantic import BaseModel
 from typing import Optional
 from dotenv import load_dotenv
+from services.ai_service import ai_service
+
 
 load_dotenv()
 
@@ -27,28 +29,43 @@ def health_check():
     return {"status": "ok", "message": "Aether AI Backend running"}
 
 @app.post("/api/v1/process-receipt", response_model=ExtractionResponse)
-async def process_receipt(file: UploadFile = File(...)):
+async def process_receipt(file: UploadFile = File(...), is_offline: bool = False):
     \"\"\"
     Recebe a imagem da nota fiscal (ou URL do Supabase Storage).
     Passa a imagem para o pipeline de extração de dados.
     \"\"\"
-    # TODO: Implementar integração com LLM/Gemma
-    return {"status": "success", "message": "Receipt processing mocked", "data": {"total": 150.0, "establishment": "Mock Market"}}
+    file_bytes = await file.read()
+    result = await ai_service.analyze_receipt(file_bytes, is_offline)
+    return result
 
 @app.post("/api/v1/process-ingredients", response_model=ExtractionResponse)
-async def process_ingredients(file: UploadFile = File(...)):
+async def process_ingredients(file: UploadFile = File(...), is_offline: bool = False):
     \"\"\"
     Recebe a imagem dos ingredientes.
     Retorna uma lista de itens detectados.
     \"\"\"
-    # TODO: Implementar integração com LLM/Gemma
-    return {"status": "success", "message": "Ingredients processing mocked", "data": {"items": ["Tomate", "Cebola", "Ovo"]}}
+    file_bytes = await file.read()
+    result = await ai_service.analyze_ingredients(file_bytes, is_offline)
+    return result
+
+class ChatRequest(BaseModel):
+    message: str
+    is_offline: bool = False
+
+@app.post("/api/v1/chat", response_model=ExtractionResponse)
+async def process_chat(request: ChatRequest):
+    \"\"\"
+    Recebe a mensagem de texto do chat.
+    \"\"\"
+    result = await ai_service.chat(request.message, request.is_offline)
+    return result
 
 @app.post("/api/v1/process-audio", response_model=ExtractionResponse)
-async def process_audio(file: UploadFile = File(...)):
+async def process_audio(file: UploadFile = File(...), is_offline: bool = False):
     \"\"\"
     Recebe o arquivo de áudio.
-    Faz STT (Whisper) -> Gera consulta estruturada -> Retorna resposta ou síntese de voz.
+    Faz STT -> Gera consulta estruturada -> Retorna resposta ou síntese de voz.
     \"\"\"
-    # TODO: STT e RAG na memória do Supabase
-    return {"status": "success", "message": "Audio processing mocked", "data": {"transcription": "Quanto eu gastei no mercado?", "answer": "Você gastou R$ 150 reais."}}
+    # TODO: Implementar STT real com Whisper (offline) ou Gemini (online) e repassar pro chat
+    return {"status": "success", "message": "Audio processing not yet integrated with ai_service", "data": {"transcription": "Mock transcription", "answer": "Mock Answer"}}
+

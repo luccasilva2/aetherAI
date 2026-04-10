@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:intl/intl.dart';
 
 import '../../../core/config/env.dart';
+import '../../../core/services/app_state.dart';
 
 class HomePage extends StatelessWidget {
   const HomePage({super.key});
@@ -37,6 +38,46 @@ class HomePage extends StatelessWidget {
               ),
               const SizedBox(height: 20),
               _StatusBanner(isConfigured: Env.isSupabaseConfigured),
+              const SizedBox(height: 12),
+              ValueListenableBuilder<bool>(
+                valueListenable: appState.isOfflineMode,
+                builder: (context, isOffline, child) {
+                  return Container(
+                    decoration: BoxDecoration(
+                      color: Colors.white,
+                      borderRadius: BorderRadius.circular(16),
+                      boxShadow: [
+                        BoxShadow(
+                          color: Colors.black.withValues(alpha: 0.05),
+                          blurRadius: 10,
+                          offset: const Offset(0, 4),
+                        ),
+                      ],
+                    ),
+                    child: SwitchListTile(
+                      title: Text(
+                        isOffline ? 'Modo Offline (Gemma)' : 'Modo Online (Gemini)',
+                        style: theme.textTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
+                      ),
+                      subtitle: Text(
+                        isOffline 
+                            ? 'Processamento local sem enviar dados para a nuvem.' 
+                            : 'Processamento rapido e inteligente via API na nuvem.',
+                        style: theme.textTheme.bodySmall,
+                      ),
+                      value: isOffline,
+                      onChanged: (val) {
+                        appState.isOfflineMode.value = val;
+                      },
+                      activeColor: const Color(0xFF1F5C4A),
+                      secondary: Icon(
+                        isOffline ? Icons.cloud_off_rounded : Icons.cloud_rounded,
+                        color: isOffline ? const Color(0xFF1F5C4A) : theme.colorScheme.primary,
+                      ),
+                    ),
+                  );
+                },
+              ),
               const SizedBox(height: 20),
               Text(
                 'Atalhos do MVP',
